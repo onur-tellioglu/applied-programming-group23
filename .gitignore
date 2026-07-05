@@ -28,4 +28,5 @@ venv/
 !.orchestrate/project-config.json
 OPTIMIZATIONS-*.md
 SECURITY-*.md
+review-actions-pr-*.md
 .task-log/
