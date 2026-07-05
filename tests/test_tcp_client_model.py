@@ -1,5 +1,8 @@
 """Tests for TCP packet reconstruction from an arbitrary byte stream."""
+import socket
+
 import numpy as np
+import pytest
 
 from models.tcp_client_model import TcpClientModel
 
@@ -103,3 +106,47 @@ def test_receive_after_disconnect_returns_empty_list():
 
 def test_packet_constants_match_the_data_contract():
     assert TcpClientModel.PACKET_SIZE_BYTES == 32 * 18 * 8  # 4608
+
+
+def test_connect_and_disconnect_round_trip_over_a_real_socket():
+    """Every other test injects a FakeSocket directly into `_socket`, so
+    `connect()`/`disconnect()` themselves are otherwise untested. Exercise
+    them against a real loopback listener instead."""
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind(("localhost", 0))
+    server.listen(1)
+    port = server.getsockname()[1]
+    server_conn = None
+    try:
+        client = TcpClientModel()
+        client.connect(port)
+        server_conn, _ = server.accept()
+        assert client.is_connected
+        assert not client.connection_lost
+
+        client.connect(port)  # already connected: a no-op, not a re-dial
+        assert client.is_connected
+
+        client.disconnect()
+        assert not client.is_connected
+
+        client.disconnect()  # idempotent: no error when already closed
+    finally:
+        if server_conn is not None:
+            server_conn.close()
+        server.close()
+
+
+def test_connect_raises_oserror_and_stays_disconnected_when_refused():
+    """A port nothing is listening on must let OSError propagate uncaught
+    (the ViewModel is responsible for catching it, per the class docstring)
+    and must not leave a half-open socket behind."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("localhost", 0))
+    port = probe.getsockname()[1]
+    probe.close()  # freed immediately: bound but never listened on, no TIME_WAIT
+
+    client = TcpClientModel()
+    with pytest.raises(OSError):
+        client.connect(port)
+    assert not client.is_connected
