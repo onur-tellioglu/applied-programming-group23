@@ -1,0 +1,20 @@
+[project]
+name = "applied-programming-group23"
+version = "0.1.0"
+description = "EMG TCP signal viewer - Applied Programming 2026 final project (Group 23)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26,<3",
+    "scipy>=1.12,<2",
+    "PySide6>=6.7,<7",
+    "vispy>=0.14,<1",
+    "matplotlib>=3.8,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
