@@ -18,6 +18,8 @@ import pathlib
 import re
 import sys
 
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
 RULES = {
     "models": [r"PySide6", r"\bviewmodels\b", r"\bviews\b", r"\bmatplotlib\b", r"\bvispy\b"],
     "viewmodels": [r"QtWidgets", r"\bviews\b", r"\bvispy\b", r"\bmatplotlib\b"],
@@ -38,10 +40,16 @@ def _imported_names(node: ast.Import | ast.ImportFrom) -> list[str]:
 
 
 def main() -> int:
+    """Scan every layer for forbidden imports; return a process exit code."""
     violations = []
     for layer, patterns in RULES.items():
-        for path in sorted(pathlib.Path(layer).rglob("*.py")):
-            tree = ast.parse(path.read_text(), filename=str(path))
+        layer_dir = REPO_ROOT / layer
+        if not layer_dir.is_dir():
+            print(f"error: layer directory not found: {layer_dir}")
+            return 1
+        for path in sorted(layer_dir.rglob("*.py")):
+            relative_path = path.relative_to(REPO_ROOT)
+            tree = ast.parse(path.read_text(), filename=str(relative_path))
             for node in ast.walk(tree):
                 if not isinstance(node, (ast.Import, ast.ImportFrom)):
                     continue
@@ -49,7 +57,7 @@ def main() -> int:
                     for pattern in patterns:
                         if re.search(pattern, name):
                             violations.append(
-                                f"{path}:{node.lineno}: forbidden {pattern!r}: {name}"
+                                f"{relative_path}:{node.lineno}: forbidden {pattern!r}: {name}"
                             )
     if violations:
         print("MVVM boundary violations:")
