@@ -10,7 +10,7 @@ rls-affecting: false
 output-quality-required: false
 slice: null
 parent-spec: docs/superpowers/specs/2026-07-05-final-project-design.md
-touched-files: [main.py, pyproject.toml, "models/*.py", "viewmodels/*.py", "views/*.py", "tests/*.py", "scripts/*.py", .github/workflows/ci.yml, server/main.py, README.md]
+touched-files: [main.py, pyproject.toml, "models/*.py", "viewmodels/*.py", "views/*.py", "tests/*.py", "scripts/*.py", ".github/workflows/ci.yml", ".github/pull_request_template.md", server/main.py, README.md]
 trigger-tasks-touched: []
 shared-modules-touched: []
 ---
@@ -54,7 +54,7 @@ shared-modules-touched: []
 | `tests/test_*.py` | Model-layer tests only (headless, no Qt import) |
 | `README.md` | Graded artifact: setup, usage, parameters, who-did-what |
 
-Views never import from `models/`; mode labels reach views through `view_model.MODE_LABELS`. This keeps the boundary lint trivial: `views/` must not mention `socket`, `from models`, or `signal_processor` at all.
+Views never import from `models/`; mode labels reach views through `view_model.MODE_LABELS`. This keeps the boundary lint trivial: it checks **import lines only** — `views/` may not import `socket` or anything from `models/`, so a view can never reach data logic (calling `signal_processor` would require importing it).
 
 ---
 
@@ -134,20 +134,25 @@ git push -u origin feat/scaffold
 ```python
 """Fail CI when an MVVM layer imports something it must not (spec section 3).
 
+Only IMPORT LINES are checked, so prose in docstrings and comments may
+mention library names without tripping the lint.
+
 Rules:
 - models/     : no Qt at all, no imports from viewmodels/ or views/
 - viewmodels/ : QtCore only - no QtWidgets, no plotting libraries, no views/
 - views/      : no sockets, no imports from models/ (mode labels come from
-                the ViewModel), so a view can never touch data logic
+                the ViewModel), so a view can never reach data logic
 """
 import pathlib
 import re
 import sys
 
+IMPORT_LINE = re.compile(r"^\s*(import|from)\s")
+
 RULES = {
-    "models": [r"PySide6", r"\bfrom viewmodels\b", r"\bfrom views\b"],
-    "viewmodels": [r"QtWidgets", r"\bfrom views\b", r"\bvispy\b", r"\bmatplotlib\b"],
-    "views": [r"\bsocket\b", r"\bfrom models\b", r"\bsignal_processor\b"],
+    "models": [r"PySide6", r"\bviewmodels\b", r"\bviews\b"],
+    "viewmodels": [r"QtWidgets", r"\bviews\b", r"\bvispy\b", r"\bmatplotlib\b"],
+    "views": [r"\bsocket\b", r"\bmodels\b"],
 }
 
 
@@ -156,7 +161,7 @@ def main() -> int:
     for layer, patterns in RULES.items():
         for path in sorted(pathlib.Path(layer).glob("*.py")):
             for line_number, line in enumerate(path.read_text().splitlines(), start=1):
-                if line.strip().startswith("#"):
+                if not IMPORT_LINE.match(line):
                     continue
                 for pattern in patterns:
                     if re.search(pattern, line):
@@ -206,11 +211,26 @@ jobs:
 
 Note: `uv run pytest -v` exits 5 when no tests are collected, which fails this step until Task 4 adds the first test file. That is acceptable — Tasks 1–4 land in quick succession on this same branch chain; alternatively merge the scaffold PR after Task 4 goes green.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Write `.github/pull_request_template.md`**
+
+```markdown
+## What
+
+<!-- One or two sentences: what does this PR change and why? -->
+
+## Checklist
+
+- [ ] `uv run pytest` passes locally
+- [ ] `uv run python scripts/check_mvvm_boundaries.py` is clean
+- [ ] New functions and methods have docstrings
+- [ ] Commit messages follow `type: what and why` and reference #1
+```
+
+- [ ] **Step 5: Commit**
 
 ```bash
-git add scripts/check_mvvm_boundaries.py .github/workflows/ci.yml
-git commit -m "chore: add MVVM boundary lint and CI workflow (refs #1)"
+git add scripts/check_mvvm_boundaries.py .github/workflows/ci.yml .github/pull_request_template.md
+git commit -m "chore: add MVVM boundary lint, CI workflow, and PR template (refs #1)"
 git push
 ```
 
@@ -269,6 +289,25 @@ gh pr create --title "Scaffold: uv project, MVVM lint, CI, dev server" \
 ```
 
 Merge once CI is green (see Task 2 note — if the empty-test-suite exit code blocks, merge after Task 4 lands on this branch).
+
+- [ ] **Step 4: Make green CI a hard merge requirement**
+
+Once the first CI run has appeared on this PR (so GitHub knows the check name), require it on `main`:
+
+```bash
+gh api repos/onur-tellioglu/applied-programming-group23/branches/main/protection -X PUT \
+  -H "Accept: application/vnd.github+json" \
+  --input - <<'EOF'
+{
+  "required_status_checks": { "strict": false, "contexts": ["test"] },
+  "enforce_admins": false,
+  "required_pull_request_reviews": { "required_approving_review_count": 1 },
+  "restrictions": null
+}
+EOF
+```
+
+Expected: response JSON shows `"contexts": ["test"]`. From here on, every merge into `main` needs green CI **and** one approving review.
 
 ---
 
@@ -1772,7 +1811,7 @@ cd "$(mktemp -d)"
 git clone https://github.com/onur-tellioglu/applied-programming-group23.git fresh
 cd fresh
 uv sync
-cp /path/to/recording.pkl .        # from the course repo root
+cp <clone-of-NsquaredLab/Applied-Programming-2026>/recording.pkl .   # course repo root
 uv run python server/main.py &     # terminal 1
 uv run python main.py              # terminal 2
 ```
@@ -1795,5 +1834,5 @@ Not applicable — `output-quality-required: false` (desktop GUI app; no generat
 
 - **Spec coverage:** §2 constraints → Tasks 4–10; §3 boundaries → Task 2 lint; §5 interfaces → Tasks 4–8 signatures match 1:1; §8 error table → Task 8/10 manual checklists + ViewModel code; §9 tests → Tasks 4–6; §10 pass criteria → Task 12 walkthrough; §13 README → Task 11. No spec requirement without a task.
 - **Type consistency check:** `receive_data() -> list[np.ndarray]` consumed by `recorder.append(packets)` ✓; `session_ended(object, float)` → `load_session(recording, fs)` ✓; `MODE_LABELS` defined on both ViewModels, consumed by both views ✓; `apply_mode(data, fs, mode)` argument order identical at all four call sites ✓.
-- **Known judgment calls:** ViewModels have no unit tests (spec §9 limits tests to the model layer); CI may fail on the scaffold branch until the first test file exists (noted in Task 2); `main_view.py` is built incrementally across Tasks 8–10 with exact edit instructions per task.
+- **Known judgment calls:** ViewModels have no unit tests (spec §9 limits tests to the model layer); CI may fail on the scaffold branch until the first test file exists (noted in Task 2); `main_view.py` is built incrementally across Tasks 8–10 with exact edit instructions per task; the short-buffer filter fallback is silent (it lasts under ~50 ms at stream start — two ticks — so a status flash would be unreadable; the spec's §8 row was aligned to this) and `TcpClientModel.connect` takes only `port` (host is fixed to localhost in the constructor; the assignment requires only a port input — spec §5.1 aligned).
 

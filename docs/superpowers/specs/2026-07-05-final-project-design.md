@@ -103,7 +103,7 @@ These signatures are frozen on day 1 as importable stubs (empty bodies, correct 
 Transport only; a thin, tested version of the Exercise 5 solution.
 
 - Class constants: `CHANNELS = 32`, `SAMPLES_PER_PACKET = 18`, `DTYPE = np.float64`, `PACKET_SIZE_BYTES = 4608`.
-- `connect(host: str, port: int) -> None` — create a TCP socket, connect, set non-blocking. Lets `OSError` propagate (the ViewModel catches it).
+- `connect(port: int) -> None` — create a TCP socket, connect, set non-blocking. Lets `OSError` propagate (the ViewModel catches it). The host is fixed to `"localhost"` in the constructor — the assignment requires only a port input, and the course server always runs locally.
 - `disconnect() -> None` — close the socket and reset state; idempotent (safe to call when already disconnected).
 - `receive_data() -> list[np.ndarray]` — drain the socket into the byte buffer until `BlockingIOError`, then extract every complete packet and return them as a list of `(32, 18)` `float64` arrays (empty list if none ready). If `recv` returns empty bytes, the server closed the stream: set `connection_lost = True`, disconnect, and return whatever was extracted.
 - Properties: `is_connected: bool`, `connection_lost: bool` (latched flag the ViewModel polls to distinguish a natural stream-end/drop from a user disconnect).
@@ -219,7 +219,7 @@ Every failure surfaces as a status message and the application keeps running. Th
 | Server finished sending | `recv` returns empty at end of recording | Same path as above → status "Stream ended" → offline view opens |
 | No data for offline plot | Disconnect before any packet | `has_data` is False → status "No data recorded"; offline window does not open |
 | Invalid channel / mode | Out-of-range index or unknown mode | Channel clamped to 0–31; mode validated against `SignalMode` → ignored with a status note |
-| Filter on too-short buffer | Window shorter than `filtfilt` `padlen` | `bandpass` returns input unchanged; filtered/RMS temporarily show the original with a status note (see §7) |
+| Filter on too-short buffer | Window shorter than `filtfilt` `padlen` (28 samples) | `bandpass` returns input unchanged; filtered/RMS briefly show the original. Silent by design: the condition lasts under ~50 ms at stream start (two ticks), too short for a status message to be readable. Documented in the README. |
 
 All socket and processing calls that can fail are wrapped at the ViewModel boundary; models raise, the ViewModel translates to `status_updated`. No bare `except:` — specific exceptions only (`OSError`, `ValueError`).
 
