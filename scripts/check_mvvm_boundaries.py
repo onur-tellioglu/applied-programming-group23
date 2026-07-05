@@ -7,7 +7,8 @@ source lines also means parenthesized multi-line imports are caught
 correctly, regardless of which physical line the forbidden name appears on.
 
 Rules:
-- models/     : no Qt at all, no imports from viewmodels/ or views/
+- models/     : no Qt at all, no plotting libraries (matplotlib/vispy), no
+                imports from viewmodels/ or views/
 - viewmodels/ : QtCore only - no QtWidgets, no plotting libraries, no views/
 - views/      : no sockets, no imports from models/ (mode labels come from
                 the ViewModel), so a view can never reach data logic
@@ -18,7 +19,7 @@ import re
 import sys
 
 RULES = {
-    "models": [r"PySide6", r"\bviewmodels\b", r"\bviews\b"],
+    "models": [r"PySide6", r"\bviewmodels\b", r"\bviews\b", r"\bmatplotlib\b", r"\bvispy\b"],
     "viewmodels": [r"QtWidgets", r"\bviews\b", r"\bvispy\b", r"\bmatplotlib\b"],
     "views": [r"\bsocket\b", r"\bmodels\b"],
 }
