@@ -23,3 +23,9 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+.worktrees/
+.orchestrate/*
+!.orchestrate/project-config.json
+OPTIMIZATIONS-*.md
+SECURITY-*.md
+.task-log/
