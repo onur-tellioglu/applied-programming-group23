@@ -62,7 +62,10 @@ applied-programming-group23/
 ├── pyproject.toml               # uv project, Python >=3.12, runtime + dev dependencies
 ├── uv.lock                      # locked versions for reproducible clean installs
 ├── README.md                    # setup, usage, group info, responsibilities, parameters
+├── .gitignore                   # venv, caches, *.pkl (data), OS/editor files
 ├── .github/workflows/ci.yml     # uv sync + pytest + import-boundary lint on every PR
+├── docs/
+│   └── superpowers/specs/       # this design spec (committed by team decision)
 ├── server/
 │   └── main.py                  # provided TCP server (Exercise 5), local dev only, pkl path adapted
 ├── models/
@@ -145,10 +148,11 @@ Qt signals (View connects to these):
 Methods the View calls: `connect_clicked(port_text: str)`, `disconnect_clicked()`, `set_channel(index: int)`, `set_mode(mode: str)`, `toggle_all_channels(active: bool)`.
 
 Internals — the `QTimer` tick (`interval = 10 ms`):
-1. `packets = tcp.receive_data()`; if `tcp.connection_lost` → run the disconnect path (below) and return.
-2. `recorder.append(packets)`.
-3. If `recorder.has_data`: take `rolling_window()`, build the seconds axis, and emit `plot_updated` for the selected channel/mode; emit `signal_time_updated`.
-4. Every 10th tick, if `all_channels_active`, process the full 32-channel window and emit `all_channels_updated` (see §7 for why this is throttled).
+1. `packets = tcp.receive_data()`.
+2. `recorder.append(packets)` — **before** checking `connection_lost`, so the packets extracted on the very last read (the stream's tail) are recorded rather than dropped.
+3. If `tcp.connection_lost` → run the disconnect path (below) and return.
+4. If `recorder.has_data`: take `rolling_window()`, build the seconds axis, and emit `plot_updated` for the selected channel/mode; emit `signal_time_updated`.
+5. Every 10th tick, if `all_channels_active`, process the full 32-channel window and emit `all_channels_updated` (see §7 for why this is throttled).
 
 Disconnect path (user-initiated or stream-end): stop the timer, `tcp.disconnect()`, and if `recorder.has_data` emit `session_ended(full_recording, fs)`; then set status. A fresh `connect_clicked` calls `recorder.clear()` before connecting.
 
@@ -223,7 +227,7 @@ All socket and processing calls that can fail are wrapped at the ViewModel bound
 
 Tests cover the **model layer only**, which imports no Qt and needs no display — so CI is a plain headless `pytest`, no OpenGL/X server required (VisPy and Matplotlib are never imported by tests).
 
-- `test_signal_processor.py` — a synthetic 1 kHz-sampled signal made of a low- and a high-frequency sinusoid: `bandpass` attenuates the out-of-band component; `rms` of a known-amplitude sinusoid is within tolerance of `A/√2`; output shape equals input shape for both `(N,)` and `(C, N)`; the too-short-input path returns the input unchanged.
+- `test_signal_processor.py` — a synthetic 2 kHz-sampled signal (matching the app's fs, keeping the 450 Hz cutoff well under the 1000 Hz Nyquist) made of a low- and a high-frequency sinusoid: `bandpass` attenuates the out-of-band component; `rms` of a known-amplitude sinusoid is within tolerance of `A/√2`; output shape equals input shape for both `(N,)` and `(C, N)`; the too-short-input path returns the input unchanged.
 - `test_signal_recorder.py` — `append` then `full_recording` returns exactly the concatenated samples; `rolling_window` caps at 20 000 and keeps the newest; `signal_time_seconds` equals `total_samples / fs`; `clear` empties everything.
 - `test_tcp_client_model.py` — the extraction logic fed synthetic bytes **split across arbitrary chunk boundaries** (e.g. 1000 + 2000 + 1608) yields the correct `(32, 18)` packets, and a trailing partial packet stays buffered until completed. This is the one genuinely tricky TCP behavior, so it gets the most tests.
 
@@ -299,11 +303,11 @@ The README is a graded artifact, not an afterthought. It must contain, at minimu
 
 ## 14. Timeline
 
-Today is 2026-07-05; deadline 2026-07-31 24:00. The detailed assignment README publishes Mon 2026-07-07; groups are finalized that Friday.
+Today is 2026-07-05; deadline 2026-07-31 24:00. Groups were finalized on Fri 2026-07-04; the detailed assignment README publishes Mon 2026-07-07 — validating this spec against it is the first task of week 1.
 
 | Window | Target |
 |---|---|
-| Jul 07–13 | Skeleton + stubs merged; TCP client streams from the provided server; WP2 static UI; WP3 processor + tests |
+| Jul 07–13 | Spec re-validated against the full README (Jul 7); skeleton + stubs merged; TCP client streams from the provided server; WP2 static UI; WP3 processor + tests |
 | Jul 14–20 | Single-channel live end to end; all-channels view; first offline plot |
 | Jul 21–27 | All three modes in both views; error scenarios; README; polish |
 | Jul 28–30 | **Jul 28 = feature freeze.** Three-machine clean-install test, fixes; Jul 30 repo made public + submission email sent |
@@ -312,6 +316,7 @@ Jul 31 is a buffer; nothing is left for the last day. Friday Q&A sessions (Jul 1
 
 ## 15. Risks and mitigations
 
+- **Spec based on the short README** — the detailed assignment README publishes Mon 2026-07-07 and may add or change requirements. *Mitigation:* first task of week 1 is a line-by-line diff of this spec against the full README; any delta becomes an issue before feature work continues.
 - **`recording.pkl` availability** — the server needs it and it isn't in our repo. *Mitigation:* confirm each member has it from the course repo in week 1; the client itself needs no pkl (it only needs a running server), so UI work is never blocked on it.
 - **VisPy grabs the wrong Qt binding** — if PyQt is also present, VisPy may bind to it and clash with PySide6. *Mitigation:* set the VisPy backend to PySide6 explicitly at startup; lock deps with uv so no stray Qt binding is installed.
 - **Two GUI event loops** — a Matplotlib `pyplot.show()` alongside Qt can crash. *Mitigation:* embed the figure via `FigureCanvasQTAgg`, never `pyplot.show()` (§5.6).
