@@ -25,7 +25,7 @@ RULES = {
 def main() -> int:
     violations = []
     for layer, patterns in RULES.items():
-        for path in sorted(pathlib.Path(layer).glob("*.py")):
+        for path in sorted(pathlib.Path(layer).rglob("*.py")):
             for line_number, line in enumerate(path.read_text().splitlines(), start=1):
                 if not IMPORT_LINE.match(line):
                     continue
