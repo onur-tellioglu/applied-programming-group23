@@ -49,7 +49,13 @@ def main() -> int:
             return 1
         for path in sorted(layer_dir.rglob("*.py")):
             relative_path = path.relative_to(REPO_ROOT)
-            tree = ast.parse(path.read_text(), filename=str(relative_path))
+            try:
+                tree = ast.parse(path.read_text(), filename=str(relative_path))
+            except SyntaxError as exc:
+                violations.append(
+                    f"{relative_path}:{exc.lineno}: syntax error prevents boundary check"
+                )
+                continue
             for node in ast.walk(tree):
                 if not isinstance(node, (ast.Import, ast.ImportFrom)):
                     continue
