@@ -31,6 +31,23 @@ shared-modules-touched: []
 
 **Read first:** `docs/superpowers/specs/2026-07-05-final-project-design.md` — §5 defines every interface used below. Data contract: packets of 32×18 float64 = 4608 bytes, fs = 2000 Hz.
 
+## Status snapshot (2026-07-05, end of day)
+
+The per-task **Status** lines below are authoritative; this table is the overview.
+
+| Task | Owner | Status |
+|---|---|---|
+| 1–3 Scaffold, boundary lint + CI, dev server | Onur | Done (PR #2, v0.1.0) |
+| 4 Signal processor | Uğur | Ready to start — `models/signal_processor.py` already exists on main as a stub; **edit it, do not create it** (see Task 4 note) |
+| 5 Signal recorder | Onur | Done (PR #6, v0.3.0) |
+| 6 TCP client | Onur | Done (PR #5, v0.2.0) |
+| 7 ViewModels | Onur / Uğur | Half done — `main_viewmodel.py` merged (PR #7, v0.4.0); `offline_viewmodel.py` remains (after Task 4) |
+| 8 Live UI + entry point | Marc (+ Onur) | In progress — `main.py` already pushed on `feat/live-ui`; **check out that branch, do not re-create it** |
+| 9 All-channels view | Marc | Waiting on Task 8 |
+| 10 Offline Matplotlib window | Uğur | Waiting on Tasks 7 + 8 |
+| 11 README | Uğur | Written near the end |
+| 12 Walkthrough + clean install | All three | Last |
+
 ---
 
 ## File Structure
@@ -60,18 +77,20 @@ Views never import from `models/`; mode labels reach views through `view_model.M
 
 ### Task 1: Project scaffolding (branch `feat/scaffold`)
 
+**Status: DONE** — merged to main in PR #2 (v0.1.0).
+
 **Files:**
 - Create: `pyproject.toml`
 - Create: `models/__init__.py`, `viewmodels/__init__.py`, `views/__init__.py`, `tests/__init__.py`, `scripts/__init__.py` (all empty)
 
-- [ ] **Step 1: Create the branch**
+- [x] **Step 1: Create the branch**
 
 ```bash
 cd ~/Github/applied-programming-group23
 git checkout -b feat/scaffold
 ```
 
-- [ ] **Step 2: Write `pyproject.toml`**
+- [x] **Step 2: Write `pyproject.toml`**
 
 ```toml
 [project]
@@ -98,14 +117,14 @@ testpaths = ["tests"]
 
 `pythonpath = ["."]` lets tests import `models.*` without installing the project as a package.
 
-- [ ] **Step 3: Create the package folders**
+- [x] **Step 3: Create the package folders**
 
 ```bash
 mkdir -p models viewmodels views tests scripts
 touch models/__init__.py viewmodels/__init__.py views/__init__.py tests/__init__.py scripts/__init__.py
 ```
 
-- [ ] **Step 4: Verify the environment resolves**
+- [x] **Step 4: Verify the environment resolves**
 
 Run: `uv sync`
 Expected: creates `.venv` and `uv.lock`, installs all five runtime deps + pytest with no resolution errors.
@@ -113,7 +132,7 @@ Expected: creates `.venv` and `uv.lock`, installs all five runtime deps + pytest
 Run: `uv run pytest`
 Expected: `no tests ran` (exit code 5 is fine at this point — nothing collected yet).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add pyproject.toml uv.lock models viewmodels views tests scripts
@@ -125,11 +144,13 @@ git push -u origin feat/scaffold
 
 ### Task 2: MVVM boundary lint + CI (branch `feat/scaffold`, continued)
 
+**Status: DONE** — merged to main in PR #2 (v0.1.0).
+
 **Files:**
 - Create: `scripts/check_mvvm_boundaries.py`
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Write the lint script**
+- [x] **Step 1: Write the lint script**
 
 ```python
 """Fail CI when an MVVM layer imports something it must not (spec section 3).
@@ -180,12 +201,12 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- [ ] **Step 2: Run it — must pass on the empty skeleton**
+- [x] **Step 2: Run it — must pass on the empty skeleton**
 
 Run: `uv run python scripts/check_mvvm_boundaries.py`
 Expected: `MVVM boundaries clean.` and exit code 0.
 
-- [ ] **Step 3: Write the CI workflow**
+- [x] **Step 3: Write the CI workflow**
 
 ```yaml
 name: CI
@@ -211,7 +232,7 @@ jobs:
 
 Note: `uv run pytest -v` exits 5 when no tests are collected, which fails this step until Task 4 adds the first test file. That is acceptable — Tasks 1–4 land in quick succession on this same branch chain; alternatively merge the scaffold PR after Task 4 goes green.
 
-- [ ] **Step 4: Write `.github/pull_request_template.md`**
+- [x] **Step 4: Write `.github/pull_request_template.md`**
 
 ```markdown
 ## What
@@ -226,7 +247,7 @@ Note: `uv run pytest -v` exits 5 when no tests are collected, which fails this s
 - [ ] Commit messages follow `type: what and why` and reference #1
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/check_mvvm_boundaries.py .github/workflows/ci.yml .github/pull_request_template.md
@@ -238,10 +259,12 @@ git push
 
 ### Task 3: Local dev server copy (branch `feat/scaffold`, continued)
 
+**Status: DONE** — merged to main in PR #2 (v0.1.0).
+
 **Files:**
 - Create: `server/main.py` (copy of the course `TCP_Server/main.py`, path adapted)
 
-- [ ] **Step 1: Copy the provided server**
+- [x] **Step 1: Copy the provided server**
 
 Source: the course repo `NsquaredLab/Applied-Programming-2026`, file `TCP_Server/main.py`. Copy it verbatim to `server/main.py`, then make exactly two changes:
 
@@ -265,7 +288,7 @@ pkl_file=str(Path(__file__).resolve().parent.parent / "recording.pkl")
 
 and add one line to the module docstring (create it if absent): `Provided by the course (Exercise 5). Only the recording.pkl path is adapted.`
 
-- [ ] **Step 2: Verify the server starts**
+- [x] **Step 2: Verify the server starts**
 
 Precondition: `recording.pkl` sits in the repo root (copied from the course repo root; it is gitignored).
 
@@ -278,7 +301,7 @@ Server started on localhost:12345
 ```
 Stop it with Ctrl-C.
 
-- [ ] **Step 3: Commit and open the scaffold PR**
+- [x] **Step 3: Commit and open the scaffold PR**
 
 ```bash
 git add server/main.py
@@ -290,7 +313,7 @@ gh pr create --title "Scaffold: uv project, MVVM lint, CI, dev server" \
 
 Merge once CI is green (see Task 2 note — if the empty-test-suite exit code blocks, merge after Task 4 lands on this branch).
 
-- [ ] **Step 4: Make green CI a hard merge requirement**
+- [x] **Step 4: Make green CI a hard merge requirement**
 
 Once the first CI run has appeared on this PR (so GitHub knows the check name), require it on `main`:
 
@@ -313,9 +336,13 @@ Expected: response JSON shows `"contexts": ["test"]`. From here on, every merge 
 
 ### Task 4: Signal processor (branch `feat/signal-processor`)
 
+**Status: NOT STARTED** — assigned to Uğur.
+
+> **Heads-up (added 2026-07-05):** `models/signal_processor.py` already exists on main as a day-1 interface stub — it was merged with PR #7 (v0.4.0) so that Task 7 had a stable import target. Pull main first and **edit** that file: fill the `bandpass` and `rms` placeholder bodies only. `SignalMode`, `apply_mode`, all signatures, and all default parameters are frozen per spec §5.3 — `main_viewmodel.py` already imports and calls them, so renaming anything breaks the live side. The code in Step 4 below is still the implementation to write; only the "create the file" framing is outdated.
+
 **Files:**
-- Create: `models/signal_processor.py`
-- Test: `tests/test_signal_processor.py`
+- Edit: `models/signal_processor.py` (exists as a stub — replace the two placeholder bodies)
+- Create: `tests/test_signal_processor.py`
 
 - [ ] **Step 1: Branch from updated main**
 
@@ -507,6 +534,8 @@ Merge when CI is green.
 
 ### Task 5: Signal recorder (branch `feat/signal-recorder`)
 
+**Status: DONE** — merged to main in PR #6 (v0.3.0).
+
 **Files:**
 - Create: `models/signal_recorder.py`
 - Test: `tests/test_signal_recorder.py`
@@ -684,17 +713,19 @@ gh pr create --title "Signal recorder: session store + rolling window" \
 
 ### Task 6: TCP client model (branch `feat/tcp-client`)
 
+**Status: DONE** — merged to main in PR #5 (v0.2.0).
+
 **Files:**
 - Create: `models/tcp_client_model.py`
 - Test: `tests/test_tcp_client_model.py`
 
-- [ ] **Step 1: Branch from updated main**
+- [x] **Step 1: Branch from updated main**
 
 ```bash
 git checkout main && git pull && git checkout -b feat/tcp-client
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 The tricky behavior is TCP's byte-stream nature: one `recv` does not equal one packet. A fake socket replays scripted `recv` results so every boundary case is deterministic — no real network in tests.
 
@@ -789,12 +820,12 @@ def test_packet_constants_match_the_data_contract():
     assert TcpClientModel.PACKET_SIZE_BYTES == 32 * 18 * 8  # 4608
 ```
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `uv run pytest tests/test_tcp_client_model.py -v`
 Expected: FAIL at collection — `ModuleNotFoundError: No module named 'models.tcp_client_model'`.
 
-- [ ] **Step 4: Write the implementation**
+- [x] **Step 4: Write the implementation**
 
 ```python
 """TCP transport for the EMG stream (client side of the Exercise 5 server).
@@ -898,12 +929,12 @@ class TcpClientModel:
         return packets
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `uv run pytest tests/test_tcp_client_model.py -v`
 Expected: 6 passed. Full suite: `uv run pytest -v` → 20 passed.
 
-- [ ] **Step 6: Live smoke test against the real server**
+- [x] **Step 6: Live smoke test against the real server**
 
 Terminal 1: `uv run python server/main.py`
 Terminal 2:
@@ -926,7 +957,7 @@ assert total > 0
 
 Expected: `received ~4000-5000 samples in 2.5 s` (2000 Hz nominal rate; exact count varies with timing).
 
-- [ ] **Step 7: Commit + PR**
+- [x] **Step 7: Commit + PR**
 
 ```bash
 uv run python scripts/check_mvvm_boundaries.py   # expect: clean
@@ -941,8 +972,10 @@ gh pr create --title "TCP client: non-blocking socket + packet reassembly" \
 
 ### Task 7: ViewModels (branch `feat/viewmodels`)
 
+**Status: HALF DONE** — Step 2 (`main_viewmodel.py`) is merged to main in PR #7 (v0.4.0, on branch `feat/main-viewmodel`), exactly as written below. Step 3 (`offline_viewmodel.py`) remains — assigned to Uğur, blocked by Task 4. For the remaining step, branch fresh from main (e.g. `feat/offline-viewmodel`).
+
 **Files:**
-- Create: `viewmodels/main_viewmodel.py`
+- Done: `viewmodels/main_viewmodel.py` (merged in PR #7)
 - Create: `viewmodels/offline_viewmodel.py`
 
 Per the spec (§9), unit tests cover the model layer only; ViewModels are exercised through the live smoke test in Task 8 and the manual checklist in Task 12. The boundary lint still applies: QtCore only, no QtWidgets, no plotting libraries.
@@ -953,7 +986,7 @@ Per the spec (§9), unit tests cover the model layer only; ViewModels are exerci
 git checkout main && git pull && git checkout -b feat/viewmodels
 ```
 
-- [ ] **Step 2: Write `viewmodels/main_viewmodel.py`**
+- [x] **Step 2: Write `viewmodels/main_viewmodel.py`**
 
 ```python
 """ViewModel for the live streaming side.
@@ -1167,17 +1200,21 @@ gh pr create --title "ViewModels: streaming lifecycle + offline state" \
 
 ### Task 8: Live plot view + main window + entry point (branch `feat/live-ui`)
 
+**Status: IN PROGRESS** — the branch `feat/live-ui` already exists and `main.py` (Step 4) is committed and pushed on it. Marc: check out that branch instead of creating it, add the two view files there, and keep the `MainView(view_model)` constructor signature — `main.py` already calls it.
+
 **Files:**
 - Create: `views/live_plot_view.py`
 - Create: `views/main_view.py` (first version — single-channel only; Tasks 9–10 extend it)
-- Create: `main.py`
+- Done: `main.py` (already on `feat/live-ui`)
 
 This is the first runnable app: port input → Connect → live scrolling channel.
 
-- [ ] **Step 1: Branch from updated main**
+- [ ] **Step 1: Check out the existing branch**
+
+The branch was already created and pushed with `main.py` on it — do not branch from main:
 
 ```bash
-git checkout main && git pull && git checkout -b feat/live-ui
+git fetch && git checkout feat/live-ui && git pull
 ```
 
 - [ ] **Step 2: Write `views/live_plot_view.py`**
@@ -1343,7 +1380,7 @@ class MainView(QMainWindow):
         self.time_label.setText(f"Signal time: {seconds:.2f} s")
 ```
 
-- [ ] **Step 4: Write `main.py`**
+- [x] **Step 4: Write `main.py`** — already committed and pushed on `feat/live-ui` (the file there matches this code, with fuller docstrings); do not re-create it
 
 ```python
 """Application entry point.
@@ -1393,9 +1430,9 @@ Checklist:
 
 ```bash
 uv run python scripts/check_mvvm_boundaries.py   # expect: clean
-git add views/live_plot_view.py views/main_view.py main.py
-git commit -m "feat: add live plot view, main window, and app entry point (refs #1)"
-git push -u origin feat/live-ui
+git add views/live_plot_view.py views/main_view.py   # main.py is already committed on this branch
+git commit -m "feat: add live plot view and main window (refs #1)"
+git push   # upstream is already set for feat/live-ui
 gh pr create --title "Live UI: main window + VisPy single-channel plot" \
   --body "Task 8 of the implementation plan. First runnable app. refs #1"
 ```
