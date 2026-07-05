@@ -511,13 +511,13 @@ Merge when CI is green.
 - Create: `models/signal_recorder.py`
 - Test: `tests/test_signal_recorder.py`
 
-- [ ] **Step 1: Branch from updated main**
+- [x] **Step 1: Branch from updated main**
 
 ```bash
 git checkout main && git pull && git checkout -b feat/signal-recorder
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Tests use a tiny recorder (fs=10, 2 channels, 1 s window → cap 10 samples) so expected arrays stay readable. Packet values encode their global sample index so ordering mistakes are visible.
 
@@ -583,12 +583,12 @@ def test_clear_resets_everything():
     assert recorder.rolling_window().shape == (2, 0)
 ```
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `uv run pytest tests/test_signal_recorder.py -v`
 Expected: FAIL at collection — `ModuleNotFoundError: No module named 'models.signal_recorder'`.
 
-- [ ] **Step 4: Write the implementation**
+- [x] **Step 4: Write the implementation**
 
 ```python
 """Stores every sample received during one streaming session.
@@ -664,12 +664,12 @@ class SignalRecorder:
         self._total_samples = 0
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `uv run pytest tests/test_signal_recorder.py -v`
 Expected: 6 passed. Also run the full suite: `uv run pytest -v` → 14 passed.
 
-- [ ] **Step 6: Commit + PR**
+- [x] **Step 6: Commit + PR**
 
 ```bash
 uv run python scripts/check_mvvm_boundaries.py   # expect: clean
