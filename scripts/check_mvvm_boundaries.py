@@ -9,7 +9,11 @@ correctly, regardless of which physical line the forbidden name appears on.
 Rules:
 - models/     : no Qt at all, no plotting libraries (matplotlib/vispy), no
                 imports from viewmodels/ or views/
-- viewmodels/ : QtCore only - no QtWidgets, no plotting libraries, no views/
+- viewmodels/ : QtCore only - every other PySide6 submodule (QtWidgets,
+                QtGui, QtNetwork, ...) is forbidden, as is a bare
+                `import PySide6` (it exposes all submodules), the `socket`
+                module (transport lives in models/), plotting libraries,
+                and views/
 - views/      : no sockets, no imports from models/ (mode labels come from
                 the ViewModel), so a view can never reach data logic
 """
@@ -22,21 +26,34 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 RULES = {
     "models": [r"PySide6", r"\bviewmodels\b", r"\bviews\b", r"\bmatplotlib\b", r"\bvispy\b"],
-    "viewmodels": [r"QtWidgets", r"\bviews\b", r"\bvispy\b", r"\bmatplotlib\b"],
+    # PySide6 is allowed only as `... PySide6.QtCore ...`; the negative
+    # lookahead flags every other submodule and a bare `import PySide6`.
+    "viewmodels": [
+        r"PySide6(?!\.QtCore\b)",
+        r"\bsocket\b",
+        r"\bviews\b",
+        r"\bvispy\b",
+        r"\bmatplotlib\b",
+    ],
     "views": [r"\bsocket\b", r"\bmodels\b"],
 }
 
 
 def _imported_names(node: ast.Import | ast.ImportFrom) -> list[str]:
-    """Every module/alias name an import node references, e.g. for
+    """Every fully qualified name an import node references, e.g. for
     `from PySide6 import (QtCore, QtWidgets)` this returns
-    ["PySide6", "QtCore", "QtWidgets"].
+    ["PySide6.QtCore", "PySide6.QtWidgets"].
+
+    Joining the module and alias parts matters for submodule-level rules:
+    `from PySide6 import QtGui` must be seen as "PySide6.QtGui" (a
+    violation in viewmodels/), while `from PySide6 import QtCore` must
+    not be flagged just because the bare string "PySide6" appears.
+    Relative imports (`from . import x`) have no module and yield only
+    the alias names.
     """
-    names = []
     if isinstance(node, ast.ImportFrom) and node.module:
-        names.append(node.module)
-    names.extend(alias.name for alias in node.names)
-    return names
+        return [f"{node.module}.{alias.name}" for alias in node.names]
+    return [alias.name for alias in node.names]
 
 
 def main() -> int:
