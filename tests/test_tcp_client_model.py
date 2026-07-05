@@ -7,21 +7,28 @@ from models.tcp_client_model import TcpClientModel
 class FakeSocket:
     """Replays scripted recv() results.
 
-    Script items: bytes objects (returned as-is), or the BlockingIOError
-    class (raised, meaning "no more data right now"). When the script is
-    exhausted, BlockingIOError is raised so receive_data() terminates.
+    Script items: bytes objects, or an exception class (raised).
+    BlockingIOError means "no more data right now"; other OSError
+    subclasses (e.g. ConnectionResetError) simulate a genuine transport
+    failure. Bytes items longer than the requested size are truncated
+    and the remainder requeued, matching real socket.recv(bufsize)
+    semantics. When the script is exhausted, BlockingIOError is raised
+    so receive_data() terminates.
     """
 
     def __init__(self, script):
         self._script = list(script)
         self.closed = False
 
-    def recv(self, _size: int) -> bytes:
+    def recv(self, size: int) -> bytes:
         if not self._script:
             raise BlockingIOError
         item = self._script.pop(0)
-        if item is BlockingIOError:
-            raise BlockingIOError
+        if isinstance(item, type) and issubclass(item, BaseException):
+            raise item
+        if len(item) > size:
+            self._script.insert(0, item[size:])
+            item = item[:size]
         return item
 
     def close(self) -> None:
@@ -72,6 +79,16 @@ def test_partial_tail_stays_buffered_until_completed():
 def test_empty_recv_sets_connection_lost_and_keeps_extracted_packets():
     raw, expected = _packet(3.0)
     client = _client_with([raw, b""])
+    packets = client.receive_data()
+    assert client.connection_lost
+    assert not client.is_connected
+    assert len(packets) == 1
+    np.testing.assert_array_equal(packets[0], expected)
+
+
+def test_socket_error_sets_connection_lost_and_keeps_extracted_packets():
+    raw, expected = _packet(4.0)
+    client = _client_with([raw, ConnectionResetError])
     packets = client.receive_data()
     assert client.connection_lost
     assert not client.is_connected
