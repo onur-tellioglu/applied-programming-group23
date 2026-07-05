@@ -317,7 +317,7 @@ Jul 31 is a buffer; nothing is left for the last day. Friday Q&A sessions (Jul 1
 ## 15. Risks and mitigations
 
 - **Spec based on the short README** — the detailed assignment README publishes Mon 2026-07-07 and may add or change requirements. *Mitigation:* first task of week 1 is a line-by-line diff of this spec against the full README; any delta becomes an issue before feature work continues.
-- **`recording.pkl` availability** — the server needs it and it isn't in our repo. *Mitigation:* confirm each member has it from the course repo in week 1; the client itself needs no pkl (it only needs a running server), so UI work is never blocked on it.
+- **`recording.pkl` availability** — the server needs it and it isn't committed to *our* repo. It ships in the course repository root (~5.9 MB; `biosignal` is (38, 18, 2223) float32 — the server takes the first 32 channels and casts to float64; ~20 s of signal at 2000 Hz), so every member already has it from cloning the course repo. *Mitigation:* README points to it; the client itself needs no pkl (only a running server), so UI work is never blocked on it. Note the ~20 s recording means the server ends the stream naturally — exactly the "stream ended → offline view opens" path (§6).
 - **VisPy grabs the wrong Qt binding** — if PyQt is also present, VisPy may bind to it and clash with PySide6. *Mitigation:* set the VisPy backend to PySide6 explicitly at startup; lock deps with uv so no stray Qt binding is installed.
 - **Two GUI event loops** — a Matplotlib `pyplot.show()` alongside Qt can crash. *Mitigation:* embed the figure via `FigureCanvasQTAgg`, never `pyplot.show()` (§5.6).
 - **All-channels live lag** — 32-channel filtering per frame. *Mitigation:* throttle to ~100 ms (§7).
