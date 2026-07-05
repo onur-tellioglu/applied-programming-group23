@@ -22,7 +22,13 @@ class SignalMode(StrEnum):
     RMS = "RMS"
 
 
-def bandpass(data: np.ndarray, fs: float) -> np.ndarray:
+def bandpass(
+    data: np.ndarray,
+    fs: float = 2000,
+    low: float = 20.0,
+    high: float = 450.0,
+    order: int = 4,
+) -> np.ndarray:
     """Band-pass filter a signal (Day-1 §5.3 interface stub).
 
     Placeholder body: returns `data` unchanged, preserving shape and
@@ -33,7 +39,7 @@ def bandpass(data: np.ndarray, fs: float) -> np.ndarray:
     return data
 
 
-def rms(data: np.ndarray, fs: float) -> np.ndarray:
+def rms(data: np.ndarray, fs: float = 2000, window_ms: float = 100.0) -> np.ndarray:
     """Compute a moving-window RMS envelope (Day-1 §5.3 interface stub).
 
     Placeholder body: returns `np.abs(data)`, which is non-negative and
