@@ -69,6 +69,11 @@ class TcpClientModel:
         recv() (server closed the stream) or a socket error, latches
         connection_lost, disconnects, and still returns whatever
         complete packets were buffered - the stream's tail is not lost.
+
+        Returned arrays are read-only views (np.frombuffer over an
+        immutable bytes object, so flags.writeable is False). No current
+        caller mutates a packet in place; if one ever needs to, call
+        .copy() on it first.
         """
         if not self.is_connected:
             return []
