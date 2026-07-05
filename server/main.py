@@ -1,4 +1,9 @@
-"""Provided by the course (Exercise 5). Only the recording.pkl path is adapted."""
+"""Provided by the course (Exercise 5). Only the recording.pkl path is adapted.
+
+Upstream source: NsquaredLab/Applied-Programming-2026, file TCP_Server/main.py.
+Copied 2026-07-05. Re-diff against upstream `master` before submission to catch
+any packet-shape, dtype, or timing changes the graders' server may have picked up.
+"""
 import socket
 import pickle
 import numpy as np
