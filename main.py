@@ -10,6 +10,7 @@ import vispy
 from PySide6.QtWidgets import QApplication
 
 from viewmodels.main_viewmodel import MainViewModel
+from viewmodels.offline_viewmodel import OfflineViewModel
 from views.main_view import MainView
 
 
@@ -24,7 +25,8 @@ def main() -> None:
     vispy.use(app="pyside6")
     app = QApplication(sys.argv)
     view_model = MainViewModel()
-    window = MainView(view_model)
+    offline_view_model = OfflineViewModel()
+    window = MainView(view_model, offline_view_model)
     window.show()
     sys.exit(app.exec())
 

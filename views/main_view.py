@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from views.all_channels_view import AllChannelsView
 from views.live_plot_view import LivePlotView
+from views.offline_plot_view import OfflinePlotView
 
 CHANNEL_COUNT = 32
 DEFAULT_PORT = "12345"
@@ -27,10 +28,16 @@ DEFAULT_PORT = "12345"
 class MainView(QMainWindow):
     """Main window with controls and switchable live VisPy plots."""
 
-    def __init__(self, view_model):
-        """Build widgets and connect UI events to the provided ViewModel."""
+    def __init__(self, view_model, offline_view_model):
+        """Build widgets and connect UI events to the provided ViewModels.
+
+        The offline ViewModel drives the Matplotlib window that opens when
+        streaming ends; the window itself is created lazily on first use.
+        """
         super().__init__()
         self._view_model = view_model
+        self._offline_view_model = offline_view_model
+        self._offline_window = None
 
         self.setWindowTitle("EMG TCP Viewer - Group 23")
         self.resize(1200, 800)
@@ -107,6 +114,20 @@ class MainView(QMainWindow):
         self._view_model.all_channels_updated.connect(self._update_all_channels)
         self._view_model.status_updated.connect(self.status_label.setText)
         self._view_model.signal_time_updated.connect(self._update_signal_time)
+        self._view_model.session_ended.connect(self._open_offline)
+
+    def _open_offline(self, recording, fs) -> None:
+        """Open (or refresh) the offline window with the finished session.
+
+        The window is created BEFORE load_session so the first
+        offline_updated emission is already connected and rendered.
+        """
+        if self._offline_window is None:
+            self._offline_window = OfflinePlotView(self._offline_view_model)
+        self._offline_window.reset_selectors()
+        self._offline_view_model.load_session(recording, fs)
+        self._offline_window.show()
+        self._offline_window.raise_()
 
     def _toggle_all_channels(self, active: bool) -> None:
         """Switch between single-channel and all-channels live views."""
