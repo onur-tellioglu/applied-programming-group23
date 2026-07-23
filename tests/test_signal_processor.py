@@ -1,0 +1,66 @@
+"""Tests for the pure signal-processing functions.
+
+All synthetic signals are sampled at 2000 Hz to match the application,
+keeping the 450 Hz upper cutoff well below the 1000 Hz Nyquist frequency.
+"""
+import numpy as np
+import pytest
+
+from models.signal_processor import SignalMode, apply_mode, bandpass, rms
+
+FS = 2000.0
+
+
+def _sine(freq_hz: float, seconds: float = 2.0, amplitude: float = 1.0) -> np.ndarray:
+    t = np.arange(int(seconds * FS)) / FS
+    return amplitude * np.sin(2 * np.pi * freq_hz * t)
+
+
+def test_bandpass_keeps_in_band_and_removes_out_of_band():
+    in_band = _sine(100.0)      # inside 20-450 Hz
+    drift = _sine(2.0)          # below the 20 Hz low cut
+    filtered = bandpass(in_band + drift, FS)
+    core = slice(500, -500)     # ignore filter edge transients
+    correlation = np.corrcoef(filtered[core], in_band[core])[0, 1]
+    assert correlation > 0.99
+    residual = np.std(filtered[core] - in_band[core])
+    assert residual < 0.1 * np.std(in_band)
+
+
+def test_bandpass_preserves_multichannel_shape():
+    data = np.random.default_rng(0).normal(size=(32, 4000))
+    assert bandpass(data, FS).shape == (32, 4000)
+
+
+def test_bandpass_returns_short_input_unchanged():
+    short = np.ones(10)
+    np.testing.assert_array_equal(bandpass(short, FS), short)
+
+
+def test_rms_of_sine_approaches_amplitude_over_sqrt2():
+    amplitude = 3.0
+    value = rms(_sine(100.0, amplitude=amplitude), FS)
+    core = slice(500, -500)
+    assert np.allclose(value[core], amplitude / np.sqrt(2), rtol=0.05)
+
+
+def test_rms_preserves_multichannel_shape_and_is_nonnegative():
+    data = np.random.default_rng(1).normal(size=(4, 1000))
+    out = rms(data, FS)
+    assert out.shape == (4, 1000)
+    assert np.all(out >= 0)
+
+
+def test_apply_mode_original_returns_input_values():
+    data = _sine(50.0)
+    np.testing.assert_allclose(apply_mode(data, FS, SignalMode.ORIGINAL), data)
+
+
+def test_apply_mode_accepts_gui_labels():
+    out = apply_mode(_sine(50.0), FS, "RMS")
+    assert out.shape == (int(2.0 * FS),)
+
+
+def test_apply_mode_rejects_unknown_mode():
+    with pytest.raises(ValueError):
+        apply_mode(np.ones(100), FS, "Bogus")
