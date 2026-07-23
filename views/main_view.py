@@ -12,10 +12,12 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from views.all_channels_view import AllChannelsView
 from views.live_plot_view import LivePlotView
 
 CHANNEL_COUNT = 32
@@ -23,7 +25,7 @@ DEFAULT_PORT = "12345"
 
 
 class MainView(QMainWindow):
-    """Main window with controls and a single-channel live VisPy plot."""
+    """Main window with controls and switchable live VisPy plots."""
 
     def __init__(self, view_model):
         """Build widgets and connect UI events to the provided ViewModel."""
@@ -70,15 +72,23 @@ class MainView(QMainWindow):
         self.y_scale_input.setValue(300.0)
         controls.addWidget(self.y_scale_input)
 
+        self.all_channels_button = QPushButton("Plot All Channels")
+        self.all_channels_button.setCheckable(True)
+        controls.addWidget(self.all_channels_button)
+
         self.signal_time_label = QLabel("Signal time: 0.00 s")
         controls.addWidget(self.signal_time_label)
 
         controls.addStretch()
 
         self.live_plot = LivePlotView(y_scale=self.y_scale_input.value())
+        self.all_channels = None
+
+        self._plot_stack = QStackedWidget()
+        self._plot_stack.addWidget(self.live_plot)
 
         root.addLayout(controls, stretch=0)
-        root.addWidget(self.live_plot, stretch=1)
+        root.addWidget(self._plot_stack, stretch=1)
 
         self._wire_events()
 
@@ -91,10 +101,31 @@ class MainView(QMainWindow):
         self.channel_box.currentIndexChanged.connect(self._view_model.set_channel)
         self.mode_box.currentTextChanged.connect(self._view_model.set_mode)
         self.y_scale_input.valueChanged.connect(self.live_plot.set_y_scale)
+        self.all_channels_button.toggled.connect(self._toggle_all_channels)
 
         self._view_model.plot_updated.connect(self.live_plot.update_plot)
+        self._view_model.all_channels_updated.connect(self._update_all_channels)
         self._view_model.status_updated.connect(self.status_label.setText)
         self._view_model.signal_time_updated.connect(self._update_signal_time)
+
+    def _toggle_all_channels(self, active: bool) -> None:
+        """Switch between single-channel and all-channels live views."""
+        if active and self.all_channels is None:
+            self.all_channels = AllChannelsView()
+            self._plot_stack.addWidget(self.all_channels)
+
+        self._view_model.toggle_all_channels(active)
+        if self.all_channels is not None:
+            self._plot_stack.setCurrentWidget(self.all_channels if active else self.live_plot)
+        self.all_channels_button.setText(
+            "Back to Single Channel" if active else "Plot All Channels"
+        )
+
+    def _update_all_channels(self, x, data) -> None:
+        """Forward all-channel updates only after the view exists."""
+        if self.all_channels is None:
+            return
+        self.all_channels.update_all(x, data)
 
     def _update_signal_time(self, seconds: float) -> None:
         """Render elapsed signal time text from the ViewModel."""
