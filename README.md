@@ -15,7 +15,7 @@ the final integration and clean-install test were done together.
 
 | Member | Work package | Responsibilities |
 | --- | --- | --- |
-| **Onur Tellioğlu** | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
+| **Onur Tellioğlu** — onur.tellioglu@fau.de | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
 | **Marc Teyra Galiano** — marc.teyra@fau.de | WP2 — Live visualization | The main window (port input, connect/disconnect, status, channel/mode selectors, y-scale, signal-time label), the live VisPy single-channel plot, and the *Plot All Channels* (32-channel) view. |
 | **Uğur Taşdan** — flick.tasdan@fau.de | WP3 — Processing, offline & docs | The signal-processing functions (`bandpass`, `rms`, mode dispatch) with their tests, the offline ViewModel, the embedded Matplotlib offline window, and this documentation. |
 
