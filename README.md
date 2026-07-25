@@ -13,11 +13,16 @@ are enforced in CI.
 The work was split into three packages. Each member owns their files end-to-end,
 and every change reached `main` through a reviewed pull request.
 
-| Member | Work package | Responsibilities |
-| --- | --- | --- |
-| **Onur Tellioğlu** — onur.tellioglu@fau.de | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
-| **Marc Teyra Galiano** — marc.teyra@fau.de | WP2 — Live visualization | The main window (port input, connect/disconnect, status, channel/mode selectors, y-scale, signal-time label), the live VisPy single-channel plot, and the *Plot All Channels* (32-channel) view. |
-| **Uğur Taşdan** — flick.tasdan@fau.de | WP3 — Processing, offline & docs | The signal-processing functions (`bandpass`, `rms`, mode dispatch) with their tests, the offline ViewModel, the embedded Matplotlib offline window, and this documentation. |
+| Member | GitHub | Work package | Responsibilities |
+| --- | --- | --- | --- |
+| **Onur Tellioğlu** — onur.tellioglu@fau.de | [@onur-tellioglu](https://github.com/onur-tellioglu) | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
+| **Marc Teyra Galiano** — marc.teyra@fau.de | [@mteyra](https://github.com/mteyra) | WP2 — Live visualization | The main window (port input, connect/disconnect, status, channel/mode selectors, y-scale, signal-time label), the live VisPy single-channel plot, and the *Plot All Channels* (32-channel) view. |
+| **Uğur Taşdan** — flick.tasdan@fau.de | [@Fairlander-Flick](https://github.com/Fairlander-Flick) | WP3 — Processing, offline & docs | The signal-processing functions (`bandpass`, `rms`, mode dispatch) with their tests, the offline ViewModel, the embedded Matplotlib offline window, and this documentation. |
+
+Git history note: commits appear under each member's configured Git identity,
+which is not always their full name — Uğur's commits are authored as both
+"Ugur Tasdan" and "Fairlander Flick", and one of Marc's as "HAUNTED (Marc)".
+The GitHub column above is the authoritative mapping.
 
 ## Requirements
 
