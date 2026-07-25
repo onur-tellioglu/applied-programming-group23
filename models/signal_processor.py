@@ -65,7 +65,7 @@ def rms(data: np.ndarray, fs: float = 2000, window_ms: float = 100.0) -> np.ndar
 
 
 def apply_mode(data: np.ndarray, fs: float, mode: SignalMode) -> np.ndarray:
-    """Single dispatch point used by every view (final - not a placeholder).
+    """Single dispatch point shared by the live and offline viewmodels.
 
     Routes to the mode-specific processing:
       - ORIGINAL -> `data` unchanged
