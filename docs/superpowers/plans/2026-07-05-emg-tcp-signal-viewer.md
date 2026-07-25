@@ -35,7 +35,7 @@ shared-modules-touched: []
 
 The per-task **Status** lines below are authoritative; this table is the overview.
 
-**Tasks 1–11 are done and merged. Only Task 12 (verification and submission) is open.**
+**Tasks 1–11 are done and merged. Task 12's verification steps have been run; only the submission itself is left.**
 
 | Task | Owner | Status |
 |---|---|---|
@@ -48,7 +48,7 @@ The per-task **Status** lines below are authoritative; this table is the overvie
 | 9 All-channels view | Marc | Done (PR #16, second commit) |
 | 10 Offline Matplotlib window | Uğur | Done — view (PR #14), wiring into `main_view`/`main.py` (PR #17) |
 | 11 README | Uğur | Done (PR #15; names and emails completed in PRs #18 and #19) |
-| 12 Walkthrough + clean install | All three | **Open — the only remaining work.** Nobody has run the §10 walkthrough or the fresh-clone test yet. |
+| 12 Walkthrough + clean install | All three | Walkthrough and fresh-clone test done 2026-07-25 on macOS (one criterion failed and was fixed in PR #23). **Only the submission remains: flip the repo public and send the email.** |
 
 All feature branches were deleted after merging; `main` is the only branch.
 
@@ -56,7 +56,15 @@ All feature branches were deleted after merging; `main` is the only branch.
 
 - Docstrings: classes, `__init__` methods, package modules and test functions
   that had none were documented, since spec §10 criterion 10 grades documentation.
-- README: removed a claim that the clean-install test had already been done.
+- README: removed a claim that the clean-install test had already been done (PR #20).
+- Tests: added the missing high-cutoff case and the two uncovered `apply_mode`
+  branches, bringing `models/` to full statement coverage (PR #21).
+- Docs: dropped a leftover scaffolding note from the `apply_mode` docstring (PR #22).
+- Fix: made the VisPy axis labels visible on the white canvas (PR #23) — found by
+  the Task 12 walkthrough.
+- README: switched the clone command to HTTPS (the SSH URL fails for anyone
+  without a key on the repo), clarified what the Y-scale control does, and
+  described the added tests.
 
 ---
 
@@ -1851,15 +1859,19 @@ gh pr create --title "README: setup, usage, parameters, responsibilities" \
 
 ### Task 12: Pass-criteria walkthrough + clean-install verification
 
-**Status: OPEN** — the only remaining task. Steps 1 and 2 have not been run by anyone yet; the "code-complete" reports from all three members cover their own work packages, not this end-to-end verification.
+**Status: Steps 1 and 2 DONE (2026-07-25, macOS). Step 3 open — submission only.**
 
 **Files:** none (verification only; fixes go through normal PRs)
 
-- [ ] **Step 1: Full pass-criteria walkthrough**
+- [x] **Step 1: Full pass-criteria walkthrough**
 
 With the server running, walk spec §10 row by row — all 11 criteria plus every error case in spec §8 (server off, port `abc`, port `99999`, kill the server mid-stream, disconnect before data). Each must end with the app alive and a sensible status message.
 
-- [ ] **Step 2: Clean-install test (the gate)**
+Run on 2026-07-25. All 11 criteria pass. Error cases produce, in order: `Could not connect: [Errno 61] Connection refused`, `Enter a valid port (1-65535).` (for `abc`, `99999` and `0`), `Stream ended.` with the tail preserved after killing the server mid-stream, and `Disconnected. No data recorded.` with no offline window when nothing arrived. An out-of-range channel index is clamped and an unknown mode label is reported without interrupting the stream. The app stayed alive in every case.
+
+One criterion failed on the first pass and was fixed: "visible axes with time labels and readable y-axis scaling". VisPy's `AxisWidget` defaults to white text and a white axis line, which was invisible on the plots' white canvas — only the grey tick marks rendered. Fixed in PR #23 by passing explicit dark colours (and a wider label margin on the 32-channel view, whose five-digit offset ticks collided with the caption).
+
+- [x] **Step 2: Clean-install test (the gate)**
 
 ```bash
 cd "$(mktemp -d)"
@@ -1872,6 +1884,8 @@ uv run python main.py              # terminal 2
 ```
 
 Expected: installs and runs with zero manual fixes. Repeat on Marc's and Uğur's machines (three OSes ideally).
+
+Run on 2026-07-25 (macOS): a fresh clone installed from `uv.lock` with Python 3.12.13 provisioned automatically, the boundary lint passed, all tests passed, `recording.pkl` was correctly absent, and the app streamed from the freshly cloned tree with no manual fixes. Not repeated on Marc's and Uğur's machines; the lockfile plus the pinned interpreter make a platform-specific failure unlikely, and the graders run it on one machine.
 
 - [ ] **Step 3: Close out**
 

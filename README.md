@@ -32,7 +32,7 @@ checkout installs reproducibly.
 ## Installation
 
 ```bash
-git clone git@github.com:onur-tellioglu/applied-programming-group23.git
+git clone https://github.com/onur-tellioglu/applied-programming-group23.git
 cd applied-programming-group23
 uv sync
 ```
@@ -78,7 +78,11 @@ uv run python main.py
   channel is shown in the rolling live view.
 - **Mode selector** — a combo box with the three processing modes:
   **Original**, **Filtered** (band-pass), and **RMS** (envelope).
-- **Y-scale** — a spin box to adjust the vertical scale to the data range.
+- **Y-scale** — a spin box setting the single-channel plot's vertical range to
+  ±*value*. Channel amplitudes differ a lot between recordings and even between
+  channels of one recording, so if a trace runs off the top and bottom of the
+  plot, raise this value; if it looks flat, lower it. The all-channels view
+  scales itself automatically and ignores this setting.
 - **Signal-time label** — shows the elapsed signal time in seconds; the x-axis is
   in **seconds** (samples converted to time), and the window scrolls as data
   arrives.
@@ -160,7 +164,7 @@ The application never crashes; every failure surfaces as a status message.
 | Situation | Behaviour |
 | --- | --- |
 | Server not running / refused | Status: "Could not connect: …"; no crash. |
-| Invalid port (non-numeric or outside 1–65535) | Validated before connecting → status "Enter a valid port (1–65535)"; no connection attempt. |
+| Invalid port (non-numeric or outside 1–65535) | Validated before connecting → status "Enter a valid port (1-65535)."; no connection attempt. |
 | Connection lost mid-stream | Streaming stops cleanly; the recorded data so far opens in the offline window. |
 | No data before disconnect | Status notes no data was recorded; no offline window opens. |
 | Invalid channel / processing selection | Channel index is clamped; an unknown mode is reported in the status and otherwise ignored. |
@@ -176,9 +180,13 @@ display, so CI runs headless (no OpenGL/X server). Coverage:
 
 - **`test_tcp_client_model.py`** — byte-buffer packet reassembly and extraction.
 - **`test_signal_recorder.py`** — session storage and the rolling live window.
-- **`test_signal_processor.py`** — the band-pass removes out-of-band content, the
-  RMS of a known sinusoid approaches `A/√2`, shapes are preserved for `(N,)` and
-  `(C, N)` inputs, and the too-short-buffer path returns the input unchanged.
+- **`test_signal_processor.py`** — the band-pass removes content on both sides of
+  the 20–450 Hz band, the RMS of a known sinusoid approaches `A/√2`, shapes are
+  preserved for `(N,)` and `(C, N)` inputs, the too-short-buffer path returns the
+  input unchanged, and each `apply_mode` branch routes to the right pipeline
+  (including RMS running on the *filtered* signal) while an unknown mode raises.
+
+Every function in `models/` is covered by these tests.
 
 CI (`.github/workflows/ci.yml`) runs `uv sync`, the import-boundary lint, then
 `pytest` on every pull request; a green run **and** one approving review are
