@@ -31,22 +31,32 @@ shared-modules-touched: []
 
 **Read first:** `docs/superpowers/specs/2026-07-05-final-project-design.md` — §5 defines every interface used below. Data contract: packets of 32×18 float64 = 4608 bytes, fs = 2000 Hz.
 
-## Status snapshot (2026-07-05, end of day)
+## Status snapshot (2026-07-25)
 
 The per-task **Status** lines below are authoritative; this table is the overview.
+
+**Tasks 1–11 are done and merged. Only Task 12 (verification and submission) is open.**
 
 | Task | Owner | Status |
 |---|---|---|
 | 1–3 Scaffold, boundary lint + CI, dev server | Onur | Done (PR #2, v0.1.0) |
-| 4 Signal processor | Uğur | Ready to start — `models/signal_processor.py` already exists on main as a stub; **edit it, do not create it** (see Task 4 note) |
+| 4 Signal processor | Uğur | Done (PR #12) |
 | 5 Signal recorder | Onur | Done (PR #6, v0.3.0) |
 | 6 TCP client | Onur | Done (PR #5, v0.2.0) |
-| 7 ViewModels | Onur / Uğur | Half done — `main_viewmodel.py` merged (PR #7, v0.4.0); `offline_viewmodel.py` remains (after Task 4) |
-| 8 Live UI + entry point | Marc (+ Onur) | In progress — `main.py` already pushed on `feat/live-ui`; **check out that branch, do not re-create it** |
-| 9 All-channels view | Marc | Waiting on Task 8 |
-| 10 Offline Matplotlib window | Uğur | Waiting on Tasks 7 + 8 |
-| 11 README | Uğur | Written near the end |
-| 12 Walkthrough + clean install | All three | Last |
+| 7 ViewModels | Onur / Uğur | Done — `main_viewmodel.py` (PR #7, v0.4.0), `offline_viewmodel.py` (PR #13) |
+| 8 Live UI + entry point | Marc (+ Onur) | Done (PR #16) |
+| 9 All-channels view | Marc | Done (PR #16, second commit) |
+| 10 Offline Matplotlib window | Uğur | Done — view (PR #14), wiring into `main_view`/`main.py` (PR #17) |
+| 11 README | Uğur | Done (PR #15; names and emails completed in PRs #18 and #19) |
+| 12 Walkthrough + clean install | All three | **Open — the only remaining work.** Nobody has run the §10 walkthrough or the fresh-clone test yet. |
+
+All feature branches were deleted after merging; `main` is the only branch.
+
+### Follow-up cleanups merged after the task list (2026-07-25)
+
+- Docstrings: classes, `__init__` methods, package modules and test functions
+  that had none were documented, since spec §10 criterion 10 grades documentation.
+- README: removed a claim that the clean-install test had already been done.
 
 ---
 
@@ -336,9 +346,9 @@ Expected: response JSON shows `"contexts": ["test"]`. From here on, every merge 
 
 ### Task 4: Signal processor (branch `feat/signal-processor`)
 
-**Status: NOT STARTED** — assigned to Uğur.
+**Status: DONE** — merged to main in PR #12. Uğur filled the stub bodies; `SignalMode`, `apply_mode` and every signature stayed frozen, and `tests/test_signal_processor.py` (8 tests) landed with them.
 
-> **Heads-up (added 2026-07-05):** `models/signal_processor.py` already exists on main as a day-1 interface stub — it was merged with PR #7 (v0.4.0) so that Task 7 had a stable import target. Pull main first and **edit** that file: fill the `bandpass` and `rms` placeholder bodies only. `SignalMode`, `apply_mode`, all signatures, and all default parameters are frozen per spec §5.3 — `main_viewmodel.py` already imports and calls them, so renaming anything breaks the live side. The code in Step 4 below is still the implementation to write; only the "create the file" framing is outdated.
+> **Historical note:** `models/signal_processor.py` was merged early, with PR #7 (v0.4.0), as a day-1 interface stub so Task 7 had a stable import target. Task 4 therefore filled the `bandpass` and `rms` bodies in place instead of creating the file. `SignalMode`, `apply_mode`, all signatures and all default parameters were frozen per spec §5.3 and stayed untouched, so the "create the file" framing in the steps below is the only outdated part.
 
 **Files:**
 - Edit: `models/signal_processor.py` (exists as a stub — replace the two placeholder bodies)
@@ -972,7 +982,7 @@ gh pr create --title "TCP client: non-blocking socket + packet reassembly" \
 
 ### Task 7: ViewModels (branch `feat/viewmodels`)
 
-**Status: HALF DONE** — Step 2 (`main_viewmodel.py`) is merged to main in PR #7 (v0.4.0, on branch `feat/main-viewmodel`), exactly as written below. Step 3 (`offline_viewmodel.py`) remains — assigned to Uğur, blocked by Task 4. For the remaining step, branch fresh from main (e.g. `feat/offline-viewmodel`).
+**Status: DONE** — Step 2 (`main_viewmodel.py`) merged in PR #7 (v0.4.0, branch `feat/main-viewmodel`); Step 3 (`offline_viewmodel.py`) merged in PR #13 (branch `feat/offline-viewmodel`).
 
 **Files:**
 - Done: `viewmodels/main_viewmodel.py` (merged in PR #7)
@@ -1200,7 +1210,7 @@ gh pr create --title "ViewModels: streaming lifecycle + offline state" \
 
 ### Task 8: Live plot view + main window + entry point (branch `feat/live-ui`)
 
-**Status: IN PROGRESS** — the branch `feat/live-ui` already exists and `main.py` (Step 4) is committed and pushed on it. Marc: check out that branch instead of creating it, add the two view files there, and keep the `MainView(view_model)` constructor signature — `main.py` already calls it.
+**Status: DONE** — `main.py` (Step 4) was merged from `feat/live-ui`; Marc's `main_view.py` and `live_plot_view.py` were merged in PR #16 from `feat/wsp2-live-ui`. `MainView` later gained a second constructor argument (`offline_view_model`) with the Task 10 wiring in PR #17.
 
 **Files:**
 - Create: `views/live_plot_view.py`
@@ -1441,6 +1451,8 @@ gh pr create --title "Live UI: main window + VisPy single-channel plot" \
 
 ### Task 9: Plot All Channels view + toggle (branch `feat/all-channels`)
 
+**Status: DONE** — merged to main in PR #16 (second commit), on Marc's `feat/wsp2-live-ui` branch rather than the `feat/all-channels` name planned here.
+
 **Files:**
 - Create: `views/all_channels_view.py`
 - Modify: `views/main_view.py` (add the stacked plot area + toggle button)
@@ -1598,6 +1610,8 @@ gh pr create --title "Plot All Channels: 32 offset traces + toggle" \
 ---
 
 ### Task 10: Offline Matplotlib window (branch `feat/offline-view`)
+
+**Status: DONE** — the standalone view merged in PR #14; Steps 3–4 (the wiring in `views/main_view.py` and `main.py`) had to wait for Task 8 and merged separately in PR #17 from `feat/offline-wiring`.
 
 **Files:**
 - Create: `views/offline_plot_view.py`
@@ -1791,6 +1805,8 @@ gh pr create --title "Offline view: embedded Matplotlib over the full session" \
 
 ### Task 11: README (branch `feat/readme`)
 
+**Status: DONE** — merged in PR #15; the member names and email addresses were filled in afterwards in PRs #18 and #19.
+
 **Files:**
 - Create: `README.md`
 
@@ -1834,6 +1850,8 @@ gh pr create --title "README: setup, usage, parameters, responsibilities" \
 ---
 
 ### Task 12: Pass-criteria walkthrough + clean-install verification
+
+**Status: OPEN** — the only remaining task. Steps 1 and 2 have not been run by anyone yet; the "code-complete" reports from all three members cover their own work packages, not this end-to-end verification.
 
 **Files:** none (verification only; fixes go through normal PRs)
 

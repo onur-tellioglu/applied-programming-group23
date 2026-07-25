@@ -20,6 +20,14 @@ ALL_CHANNELS_EVERY_N_TICKS = 10
 
 
 class MainViewModel(QObject):
+    """Drives the live session: polling, processing, and view state.
+
+    The View calls the `*_clicked` / `set_*` methods and renders what
+    arrives on the signals below; it never touches a model. MODE_LABELS
+    is exposed so the View can fill its mode selector without importing
+    from models/ (the boundary lint forbids that).
+    """
+
     plot_updated = Signal(object, object)          # x (s), y - selected channel
     all_channels_updated = Signal(object, object)  # x (s), Y (32, W) - current mode
     status_updated = Signal(str)                   # connection status / errors
@@ -30,6 +38,11 @@ class MainViewModel(QObject):
 
     def __init__(self, tcp: TcpClientModel | None = None,
                  recorder: SignalRecorder | None = None, parent=None):
+        """Build the ViewModel and its (stopped) polling timer.
+
+        `tcp` and `recorder` are injectable so a caller can substitute
+        fakes; both default to real instances for normal use.
+        """
         super().__init__(parent)
         self.tcp = tcp or TcpClientModel()
         self.recorder = recorder or SignalRecorder(sampling_rate=SAMPLING_RATE)
@@ -67,6 +80,7 @@ class MainViewModel(QObject):
         self._timer.start(TICK_MS)
 
     def disconnect_clicked(self) -> None:
+        """Stop the session on the user's request."""
         self._end_session("Disconnected.")
 
     def set_channel(self, index: int) -> None:
@@ -74,17 +88,24 @@ class MainViewModel(QObject):
         self.selected_channel = min(max(int(index), 0), TcpClientModel.CHANNELS - 1)
 
     def set_mode(self, mode_label: str) -> None:
+        """Select the processing mode from its GUI label.
+
+        An unrecognised label is reported in the status bar and
+        otherwise ignored, so a stale selector cannot break streaming.
+        """
         try:
             self.selected_mode = SignalMode(mode_label)
         except ValueError:
             self.status_updated.emit(f"Unknown mode: {mode_label}")
 
     def toggle_all_channels(self, active: bool) -> None:
+        """Enable or disable the 32-channel updates."""
         self.all_channels_active = bool(active)
 
     # ---- QTimer tick ---------------------------------------------------------
 
     def _on_tick(self) -> None:
+        """Poll the socket once (every TICK_MS) and refresh the views."""
         packets = self.tcp.receive_data()
         # Append BEFORE the lost-check so the stream's tail is recorded.
         self.recorder.append(packets)
@@ -95,6 +116,11 @@ class MainViewModel(QObject):
             self._emit_live_update()
 
     def _emit_live_update(self) -> None:
+        """Process the rolling window and emit it to the live views.
+
+        The selected channel is emitted every tick; the 32-channel view
+        only every ALL_CHANNELS_EVERY_N_TICKS, and only while active.
+        """
         window = self.recorder.rolling_window()
         x = self._seconds_axis(window.shape[1])
         try:

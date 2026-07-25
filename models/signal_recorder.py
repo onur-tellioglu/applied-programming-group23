@@ -13,12 +13,25 @@ import numpy as np
 
 
 class SignalRecorder:
+    """Accumulates the packets of one session and serves two views of them.
+
+    The live plot asks for `rolling_window()` (the newest few seconds);
+    the offline window asks for `full_recording()` (everything). Both
+    are derived from the same packet list, so they can never disagree.
+    """
+
     def __init__(
         self,
         sampling_rate: float = 2000.0,
         channels: int = 32,
         window_seconds: float = 10.0,
     ):
+        """Configure an empty recorder.
+
+        `window_seconds` sets how much history the live view shows; it
+        is converted to a sample count once, here, so the hot tick path
+        does no arithmetic on it.
+        """
         self.sampling_rate = sampling_rate
         self.channels = channels
         self.window_size = int(sampling_rate * window_seconds)

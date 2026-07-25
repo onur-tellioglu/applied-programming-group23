@@ -10,8 +10,8 @@ are enforced in CI.
 
 ## Group members and responsibilities
 
-The work was split into three packages. Each member owns their files end-to-end;
-the final integration and clean-install test were done together.
+The work was split into three packages. Each member owns their files end-to-end,
+and every change reached `main` through a reviewed pull request.
 
 | Member | Work package | Responsibilities |
 | --- | --- | --- |

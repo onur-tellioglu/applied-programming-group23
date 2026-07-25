@@ -20,10 +20,12 @@ class FakeSocket:
     """
 
     def __init__(self, script):
+        """Queue the scripted recv() results, newest call first."""
         self._script = list(script)
         self.closed = False
 
     def recv(self, size: int) -> bytes:
+        """Return (or raise) the next scripted item, honouring `size`."""
         if not self._script:
             raise BlockingIOError
         item = self._script.pop(0)
@@ -35,21 +37,25 @@ class FakeSocket:
         return item
 
     def close(self) -> None:
+        """Record that the client closed the socket."""
         self.closed = True
 
 
 def _client_with(script) -> TcpClientModel:
+    """Client wired to a FakeSocket, bypassing connect()."""
     client = TcpClientModel()
     client._socket = FakeSocket(script)
     return client
 
 
 def _packet(fill: float) -> tuple[bytes, np.ndarray]:
+    """One wire-format packet and the array it must decode back into."""
     array = np.full((32, 18), fill, dtype=np.float64)
     return array.tobytes(order="C"), array
 
 
 def test_one_complete_packet_is_extracted():
+    """The simple case: exactly one packet arrives in one recv()."""
     raw, expected = _packet(1.5)
     client = _client_with([raw])
     packets = client.receive_data()
@@ -58,6 +64,7 @@ def test_one_complete_packet_is_extracted():
 
 
 def test_packet_split_across_reads_is_reassembled():
+    """Three partial reads still produce one packet: TCP has no frames."""
     raw, expected = _packet(2.5)
     client = _client_with([raw[:1000], raw[1000:3000], raw[3000:]])
     packets = client.receive_data()
@@ -66,6 +73,7 @@ def test_packet_split_across_reads_is_reassembled():
 
 
 def test_partial_tail_stays_buffered_until_completed():
+    """An incomplete tail survives across calls instead of being dropped."""
     raw_a, expected_a = _packet(1.0)
     raw_b, expected_b = _packet(2.0)
     client = _client_with([raw_a + raw_b[:100]])
@@ -80,6 +88,7 @@ def test_partial_tail_stays_buffered_until_completed():
 
 
 def test_empty_recv_sets_connection_lost_and_keeps_extracted_packets():
+    """An orderly server shutdown still hands back the stream's tail."""
     raw, expected = _packet(3.0)
     client = _client_with([raw, b""])
     packets = client.receive_data()
@@ -90,6 +99,7 @@ def test_empty_recv_sets_connection_lost_and_keeps_extracted_packets():
 
 
 def test_socket_error_sets_connection_lost_and_keeps_extracted_packets():
+    """A hard transport failure behaves like the orderly case, not a crash."""
     raw, expected = _packet(4.0)
     client = _client_with([raw, ConnectionResetError])
     packets = client.receive_data()
@@ -100,11 +110,13 @@ def test_socket_error_sets_connection_lost_and_keeps_extracted_packets():
 
 
 def test_receive_after_disconnect_returns_empty_list():
+    """Polling a closed client is harmless - the QTimer may still fire."""
     client = TcpClientModel()
     assert client.receive_data() == []
 
 
 def test_packet_constants_match_the_data_contract():
+    """Guard the 4608-byte contract against an accidental constant change."""
     assert TcpClientModel.PACKET_SIZE_BYTES == 32 * 18 * 8  # 4608
 
 

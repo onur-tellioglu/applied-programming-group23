@@ -21,12 +21,24 @@ import numpy as np
 
 
 class TcpClientModel:
+    """Non-blocking TCP client that yields complete EMG packets.
+
+    Holds the socket and the byte buffer that spans recv() calls. The
+    class constants below are the data contract with the server; the
+    tests assert them so a silent server-side change is caught.
+    """
+
     CHANNELS = 32
     SAMPLES_PER_PACKET = 18
     DTYPE = np.float64
     PACKET_SIZE_BYTES = CHANNELS * SAMPLES_PER_PACKET * np.dtype(DTYPE).itemsize
 
     def __init__(self, host: str = "localhost"):
+        """Prepare a disconnected client for `host`.
+
+        The host is fixed at construction because the assignment only
+        asks for a port input; no socket is opened until connect().
+        """
         self.host = host
         self._socket: socket.socket | None = None
         self._byte_buffer = bytearray()
@@ -34,6 +46,7 @@ class TcpClientModel:
 
     @property
     def is_connected(self) -> bool:
+        """True while a socket is open (independent of connection_lost)."""
         return self._socket is not None
 
     def connect(self, port: int) -> None:
