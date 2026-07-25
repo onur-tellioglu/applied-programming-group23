@@ -19,7 +19,19 @@ CHANNEL_COUNT = 32
 
 
 class OfflinePlotView(QMainWindow):
+    """Window showing one channel of the finished session, in Matplotlib.
+
+    A pure View: it builds the widgets, forwards the user's channel and
+    mode choices to the ViewModel, and redraws whatever arrays come
+    back over `offline_updated`. It never processes data itself.
+    """
+
     def __init__(self, view_model, parent=None):
+        """Build the controls and the embedded canvas, then wire signals.
+
+        `view_model` is an OfflineViewModel; the channel count is
+        hardcoded here (spec section 5.6) so the View imports no model.
+        """
         super().__init__(parent)
         self._view_model = view_model
 
