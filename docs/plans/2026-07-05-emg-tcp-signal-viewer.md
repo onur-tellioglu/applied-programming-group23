@@ -9,15 +9,13 @@ db-migration: false
 rls-affecting: false
 output-quality-required: false
 slice: null
-parent-spec: docs/superpowers/specs/2026-07-05-final-project-design.md
+parent-spec: docs/specs/2026-07-05-final-project-design.md
 touched-files: [main.py, pyproject.toml, "models/*.py", "viewmodels/*.py", "views/*.py", "tests/*.py", "scripts/*.py", ".github/workflows/ci.yml", ".github/pull_request_template.md", server/main.py, README.md]
 trigger-tasks-touched: []
 shared-modules-touched: []
 ---
 
 # EMG TCP Signal Viewer Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A PySide6 desktop app that streams 32-channel EMG data from the Exercise 5 TCP server, plots it live with VisPy (selectable channel + all-32 view), and opens an offline Matplotlib inspector when streaming ends — passing every criterion of the Applied Programming 2026 final project.
 
@@ -29,7 +27,7 @@ shared-modules-touched: []
 
 **Git workflow:** each task group is one `feat/*` branch → PR → green CI → merge. While working solo (before teammates join), admin-merge is acceptable; once Marc/Uğur are collaborators, reviews cross over per the spec.
 
-**Read first:** `docs/superpowers/specs/2026-07-05-final-project-design.md` — §5 defines every interface used below. Data contract: packets of 32×18 float64 = 4608 bytes, fs = 2000 Hz.
+**Read first:** `docs/specs/2026-07-05-final-project-design.md` — §5 defines every interface used below. Data contract: packets of 32×18 float64 = 4608 bytes, fs = 2000 Hz.
 
 ## Status snapshot (2026-07-25)
 
@@ -326,7 +324,7 @@ git add server/main.py
 git commit -m "chore: add provided course TCP server with local pkl path (refs #1)"
 git push
 gh pr create --title "Scaffold: uv project, MVVM lint, CI, dev server" \
-  --body "Tasks 1-3 of docs/superpowers/plans/2026-07-05-emg-tcp-signal-viewer.md. refs #1"
+  --body "Tasks 1-3 of docs/plans/2026-07-05-emg-tcp-signal-viewer.md. refs #1"
 ```
 
 Merge once CI is green (see Task 2 note — if the empty-test-suite exit code blocks, merge after Task 4 lands on this branch).

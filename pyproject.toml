@@ -1,6 +1,6 @@
 [project]
 name = "applied-programming-group23"
-version = "0.4.0"
+version = "1.0.0"
 description = "EMG TCP signal viewer - Applied Programming 2026 final project (Group 23)"
 readme = "README.md"
 requires-python = ">=3.12"
