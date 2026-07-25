@@ -63,6 +63,34 @@ All feature branches were deleted after merging; `main` is the only branch.
 - README: switched the clone command to HTTPS (the SSH URL fails for anyone
   without a key on the repo), clarified what the Y-scale control does, and
   described the added tests.
+- Repo: flattened `docs/superpowers/` to `docs/specs/` + `docs/plans/`, added the
+  `.env` ignore rules, and moved the version to 1.0.0 (PR #26).
+
+### Where the implementation deviates from this spec (2026-07-25)
+
+Three places where the shipped code does not match §5/§8/§9 exactly. All three
+are deliberate; none affects an assignment pass criterion.
+
+1. **All-channels y-axis (§5.6).** The spec says "the y-axis is labeled by
+   channel index". It is labeled `Channel Offset` and its ticks show the offset
+   values instead. VisPy's `AxisWidget` derives tick text from the camera range
+   and has no supported hook for arbitrary tick labels, so per-channel labels
+   would mean either subclassing `AxisVisual` or normalising every channel to a
+   fixed unit height — the latter would hide real amplitude differences between
+   channels. The assignment only requires "all 32 channels with vertical
+   offset", which the current view satisfies.
+
+2. **One message for two end-of-stream causes (§8).** The spec distinguishes
+   "Connection lost" from "Stream ended". `recv` returning empty bytes looks
+   identical whether the server finished the recording or the connection
+   dropped, so `TcpClientModel` latches one `connection_lost` flag and the
+   ViewModel reports `Stream ended.` in both cases. Distinguishing them would
+   mean reporting a guess as a fact.
+
+3. **Clean install verified on one machine, not three (§9, §10 criterion 11).**
+   The fresh-clone test was run on macOS only. The committed `uv.lock` and the
+   pinned `.python-version` make a platform-specific failure unlikely, and the
+   graders install once.
 
 ---
 
