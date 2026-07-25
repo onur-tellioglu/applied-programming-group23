@@ -14,6 +14,12 @@ venv/
 # Data (large / provided separately)
 *.pkl
 
+# Local environment overrides (none are used today; here so a future one
+# cannot be committed by accident)
+.env
+.env.local
+.env.*.local
+
 # Test / tooling caches
 .pytest_cache/
 .ruff_cache/

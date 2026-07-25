@@ -65,7 +65,8 @@ applied-programming-group23/
 ├── .gitignore                   # venv, caches, *.pkl (data), OS/editor files
 ├── .github/workflows/ci.yml     # uv sync + pytest + import-boundary lint on every PR
 ├── docs/
-│   └── superpowers/specs/       # this design spec (committed by team decision)
+│   ├── specs/                   # this design spec (committed by team decision)
+│   └── plans/                   # the task-by-task implementation plan
 ├── server/
 │   └── main.py                  # provided TCP server (Exercise 5), local dev only, pkl path adapted
 ├── models/
