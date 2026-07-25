@@ -10,8 +10,13 @@ are enforced in CI.
 
 ## Group members and responsibilities
 
-The work was split into three packages. Each member owns their files end-to-end,
-and every change reached `main` through a reviewed pull request.
+The work was split into three packages, and every change reached `main` through a
+reviewed pull request. The table below gives each package's **primary author** —
+the person who designed and implemented it. Integration and the final
+verification pass then crossed package lines: shared docstring coverage, the
+extra `signal_processor` tests, and the axis-visibility fix in the two live
+views were done by Onur on top of Marc's and Uğur's code. `git blame` therefore
+shows more than one author on several files, which is intentional.
 
 | Member | GitHub | Work package | Responsibilities |
 | --- | --- | --- | --- |
