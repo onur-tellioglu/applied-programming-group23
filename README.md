@@ -15,17 +15,17 @@ reviewed pull request. The table below gives each package's **primary author** �
 the person who designed and implemented it. Integration and the final
 verification pass then crossed package lines: shared docstring coverage, the
 extra `signal_processor` tests, and the axis-visibility fix in the two live
-views were done by Onur on top of Marc's and Uğur's code. `git blame` therefore
+views were done by Onur on top of Marc's and Ugur's code. `git blame` therefore
 shows more than one author on several files, which is intentional.
 
 | Member | GitHub | Work package | Responsibilities |
 | --- | --- | --- | --- |
-| **Onur Tellioğlu** — onur.tellioglu@fau.de | [@onur-tellioglu](https://github.com/onur-tellioglu) | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
+| **Onur Tellioglu** — onur.tellioglu@fau.de | [@onur-tellioglu](https://github.com/onur-tellioglu) | WP1 — Core & integration | Project scaffolding, tooling and CI, the TCP client model, the signal recorder, the main (live) ViewModel, `main.py`, and overall integration. |
 | **Marc Teyra Galiano** — marc.teyra@fau.de | [@mteyra](https://github.com/mteyra) | WP2 — Live visualization | The main window (port input, connect/disconnect, status, channel/mode selectors, y-scale, signal-time label), the live VisPy single-channel plot, and the *Plot All Channels* (32-channel) view. |
-| **Uğur Taşdan** — flick.tasdan@fau.de | [@Fairlander-Flick](https://github.com/Fairlander-Flick) | WP3 — Processing, offline & docs | The signal-processing functions (`bandpass`, `rms`, mode dispatch) with their tests, the offline ViewModel, the embedded Matplotlib offline window, and this documentation. |
+| **Ugur Taşdan** — flick.tasdan@fau.de | [@Fairlander-Flick](https://github.com/Fairlander-Flick) | WP3 — Processing, offline & docs | The signal-processing functions (`bandpass`, `rms`, mode dispatch) with their tests, the offline ViewModel, the embedded Matplotlib offline window, and this documentation. |
 
 Git history note: commits appear under each member's configured Git identity,
-which is not always their full name — Uğur's commits are authored as both
+which is not always their full name — Ugur's commits are authored as both
 "Ugur Tasdan" and "Fairlander Flick", and one of Marc's as "HAUNTED (Marc)".
 The GitHub column above is the authoritative mapping.
 
